@@ -1,0 +1,10 @@
+cust_id,first_name,last_name,email_addr,signup_dt,revenue,country,status_flag
+1001,Ada,Lovelace,Ada.Lovelace@Example.com,01/15/2022,15230.50,US,1
+1002,Alan,Turing,alan.turing@example.com,2021-11-03,8900,UK,1
+1003,Grace,Hopper,grace.hopper@navy.mil,03/09/2020,,US,0
+1004,Katherine,Johnson,,07/20/2023,42000.75,US,1
+1005,Margaret,Hamilton,m.hamilton@example.com,2019-06-01,not_a_number,CA,1
+1006,Tim,Berners-Lee,tim@web.org,08/12/2024,120500,GB,1
+1007,Linus,Torvalds,linus.torvalds@example.com,05/05/2021,99999999999,DE,1
+,,,,,,, 
+1009,Hedy,Lamarr,hedy@example.com,12/25/2025,7600,AT,1

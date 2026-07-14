@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Generated at runtime — keep the folder, not its contents
+lineage_output/*
+!lineage_output/.gitkeep
+
+.env

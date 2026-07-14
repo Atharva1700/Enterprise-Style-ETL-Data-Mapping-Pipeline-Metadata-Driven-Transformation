@@ -1,0 +1,144 @@
+# =============================================================================
+# ETL Mapping Metadata
+# -----------------------------------------------------------------------------
+# This file is the single source of truth for how source data becomes target
+# data. The engine (src/etl_engine.py) contains NO field-specific logic — it
+# only knows how to interpret this file. To change a business rule, edit this
+# file, not the Python code.
+# =============================================================================
+
+pipeline_name: customer_dimension_load
+version: 1.2
+
+source:
+  name: customers_raw
+  type: csv
+  # columns expected in the source file, purely documentary / used for validation
+  columns:
+    - cust_id
+    - first_name
+    - last_name
+    - email_addr
+    - signup_dt
+    - revenue
+    - country
+    - status_flag
+
+target:
+  name: dim_customers
+  type: postgres
+  table: dim_customers
+  primary_key: customer_id
+
+# Reusable lookup tables referenced by "lookup" transforms below.
+lookup_tables:
+  country_lookup:
+    US: USA
+    UK: GBR
+    GB: GBR
+    CA: CAN
+    DE: DEU
+    FR: FRA
+    JP: JPN
+    AU: AUS
+    default: UNK
+
+  status_lookup:
+    "1": ACTIVE
+    "0": INACTIVE
+    "": UNKNOWN
+    default: UNKNOWN
+
+# -----------------------------------------------------------------------------
+# Field mappings: the actual transformation contract.
+# Each rule_id must be unique — it's the join key used in the lineage log.
+# -----------------------------------------------------------------------------
+field_mappings:
+
+  - rule_id: MAP_001
+    target_field: customer_id
+    source_field: cust_id
+    transform: passthrough
+    required: true
+    validation:
+      type: not_null
+
+  - rule_id: MAP_002
+    target_field: full_name
+    source_field: [first_name, last_name]
+    transform: concat
+    transform_params:
+      separator: " "
+      trim: true
+    required: true
+    validation:
+      type: not_null
+
+  - rule_id: MAP_003
+    target_field: email
+    source_field: email_addr
+    transform: lowercase
+    required: true
+    validation:
+      type: regex
+      pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+
+  - rule_id: MAP_004
+    target_field: signup_date
+    source_field: signup_dt
+    transform: date_format
+    transform_params:
+      input_formats: ["%m/%d/%Y", "%Y-%m-%d"]
+      output_format: "%Y-%m-%d"
+    required: false
+    default_on_null: null
+    validation:
+      type: date_range
+      min: "2000-01-01"
+      max: "2100-01-01"
+
+  - rule_id: MAP_005
+    target_field: annual_revenue
+    source_field: revenue
+    transform: cast_decimal
+    transform_params:
+      precision: 2
+    required: false
+    default_on_null: 0
+    validation:
+      type: range
+      min: 0
+      max: 100000000
+
+  - rule_id: MAP_006
+    target_field: country_code
+    source_field: country
+    transform: lookup
+    transform_params:
+      lookup_table: country_lookup
+    required: false
+    default_on_null: UNK
+    validation:
+      type: allowed_values
+      values: [USA, GBR, CAN, DEU, FRA, JPN, AUS, UNK]
+
+  - rule_id: MAP_007
+    target_field: account_status
+    source_field: status_flag
+    transform: lookup
+    transform_params:
+      lookup_table: status_lookup
+    required: false
+    default_on_null: UNKNOWN
+    validation:
+      type: allowed_values
+      values: [ACTIVE, INACTIVE, UNKNOWN]
+
+# -----------------------------------------------------------------------------
+# Row-level rules applied after all field mappings run
+# -----------------------------------------------------------------------------
+row_rules:
+  - rule_id: ROW_001
+    description: "Reject row entirely if customer_id AND email are both missing"
+    type: reject_if_all_null
+    fields: [customer_id, email]
